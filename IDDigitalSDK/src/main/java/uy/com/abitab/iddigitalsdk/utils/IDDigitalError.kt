@@ -118,6 +118,29 @@ data class UnknownError(override val message: String, override val cause: Throwa
 
 
 /**
+ * Determina si un error durante la validación de un challenge debe abortar el flujo
+ * de inmediato en lugar de contabilizarse como un reintento recuperable.
+ *
+ * @suppress
+ */
+internal fun IDDigitalError.isTerminalChallengeError(): Boolean = when (this) {
+    is TooManyAttemptsError,
+    is NoInternetConnection,
+    is TimeoutError,
+    is UnknownHostError,
+    is ServiceUnavailableError,
+    is InvalidApiKeyError,
+    is DeviceNotAssociatedError,
+    is InvalidChallengeIdError,
+    is ForbiddenError,
+    is TransactionNotFoundError,
+    is ValidationSessionNotFoundError,
+    is CameraPermissionError,
+    is UserCancelledError -> true
+    else -> false
+}
+
+/**
  * Conversión interna de excepciones a errores públicos.
  *
  * @suppress

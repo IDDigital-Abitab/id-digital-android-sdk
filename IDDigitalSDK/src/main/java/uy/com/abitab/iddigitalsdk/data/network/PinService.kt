@@ -43,22 +43,7 @@ internal class PinService(private val httpClient: OkHttpClient, private val cont
                 httpClient.newCall(request).execute().use { response ->
                     val responseBody = response.body.string()
                     if (!response.isSuccessful) {
-                        throw when (response.code) {
-                            in 500..599 -> ServiceUnavailableError(
-                                response.code,
-                                responseBody
-                            )
-
-                            400, 404 -> BadResponseError(
-                                response.code,
-                                responseBody
-                            )
-
-                            else -> UnexpectedResponseError(
-                                response.code,
-                                responseBody
-                            )
-                        }
+                        throw mapHttpError(response.code, responseBody)
                     }
                     val json = JSONObject(responseBody)
                     val dataObject = json.getJSONObject("data")
@@ -84,22 +69,7 @@ internal class PinService(private val httpClient: OkHttpClient, private val cont
                 httpClient.newCall(request).execute().use { response ->
                     val responseBody = response.body.string()
                     if (!response.isSuccessful) {
-                        throw when (response.code) {
-                            in 500..599 -> ServiceUnavailableError(
-                                response.code,
-                                responseBody
-                            )
-
-                            400, 404 -> BadResponseError(
-                                response.code,
-                                responseBody
-                            )
-
-                            else -> UnexpectedResponseError(
-                                response.code,
-                                responseBody
-                            )
-                        }
+                        throw mapHttpError(response.code, responseBody)
                     }
                     val json = JSONObject(responseBody)
                     val dataObject = json.optJSONObject("data")
@@ -133,30 +103,11 @@ internal class PinService(private val httpClient: OkHttpClient, private val cont
                 httpClient.newCall(request).execute().use { response ->
                     if (!response.isSuccessful) {
                         val responseBody = response.body.string()
-                        val jsonResponse = JSONObject(responseBody)
-                        val backendErrorCode = jsonResponse.getString("code")
-                        if (backendErrorCode === "invalid-pin") {
+                        val backendErrorCode = extractBackendErrorCode(responseBody)
+                        if (backendErrorCode == "invalid-pin") {
                             return@withContext false
                         }
-                        if (backendErrorCode === "too-many-attempts") {
-                            throw TooManyAttemptsError("too many pin attempts")
-                        }
-                        throw when (response.code) {
-                            in 500..599 -> ServiceUnavailableError(
-                                response.code,
-                                responseBody
-                            )
-
-                            400, 404 -> BadResponseError(
-                                response.code,
-                                responseBody
-                            )
-
-                            else -> UnexpectedResponseError(
-                                response.code,
-                                responseBody
-                            )
-                        }
+                        throw mapHttpError(response.code, responseBody)
                     }
                     return@withContext true
                 }

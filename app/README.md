@@ -23,7 +23,7 @@ KEYCLOAK_REDIRECT_URI=iddigitalsample://auth
 - `KEYCLOAK_CLIENT_ID` no tiene valor por defecto: debe corresponder al cliente registrado en Keycloak para la app móvil (con broker OIDC apuntando a `/v2/sdk/authorize`). Ese cliente no debe agregarse a `MOBILE_CLIENTS` ni a mecanismos de deep link propio de Keycloak, dado que el flujo SDK utiliza `redirect_uri` HTTPS estándar.
 - `KEYCLOAK_REDIRECT_URI` debe coincidir con el `intent-filter` de `AndroidManifest.xml` (`iddigitalsample://auth`) y figurar como redirect URI válido en Keycloak.
 - Deep link same-device del flujo SDK: `iddigitalsample://sdkauth` (debe coincidir con `android_deep_link_url` cargado en el `sdk.Client` en Django Admin).
-- `API_BASE_URL` es un override opcional reservado para desarrollo interno (por ejemplo `http://<host>/api/v2/sdk` contra un entorno local o el droplet de desarrollo; debe apuntar al mismo backend que Keycloak). Si el host usa HTTP sin TLS en desarrollo, declararlo en [`network_security_config.xml`](src/main/res/xml/network_security_config.xml) sin trasladar excepciones HTTP a producción.
+- `API_BASE_URL` es un override opcional reservado para desarrollo interno (por ejemplo `http://<host>/api/v2/sdk` contra un entorno local; debe apuntar al mismo backend que Keycloak). Si el host usa HTTP sin TLS en desarrollo, declararlo en [`network_security_config.xml`](src/main/res/xml/network_security_config.xml) sin trasladar excepciones HTTP a producción.
 
 Al cambiar manualmente entre `STAGING` y `PRODUCTION` con el mismo `applicationId`, ejecutar `removeAssociation()` o limpiar los datos de la app antes de probar para evitar reutilizar una asociación del ambiente anterior.
 
@@ -33,7 +33,7 @@ Al cambiar manualmente entre `STAGING` y `PRODUCTION` con el mismo `applicationI
 2. En la app de ejemplo, seleccionar **Iniciar sesión con Keycloak**. Se abre un Custom Tab hacia el realm configurado, que redirige a `/v2/sdk/authorize`.
 3. Ingresar un documento con cuenta ID Digital activa. La SPA crea la transacción con `sameDeviceDeepLink=true` (omitiendo push) y dispara el deep link `iddigitalsample://sdkauth?transactionId=<token_opaco>`.
 4. La app extrae el identificador con `IDDigitalClient.parseAuthenticationLink(uri)`, consulta `isAssociated()` y ejecuta:
-   - Primera vinculación: `associate(context, transactionId)` (prueba de vida + creación de PIN).
+   - Primera vinculación: `associate(context, transactionId)` (prueba de vida + validación del PIN de Identidad Digital).
    - Login recurrente: `createValidationSession(context, type)` (prueba de vida o PIN según configuración).
 5. Completada la validación, la app invoca `completeTransaction(transactionId, validationSessionId)` y abre el `finishUrl` devuelto en el navegador embebido para cerrar el login en Keycloak.
 

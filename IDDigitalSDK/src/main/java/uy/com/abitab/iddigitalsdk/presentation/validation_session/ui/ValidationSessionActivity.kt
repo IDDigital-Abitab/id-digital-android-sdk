@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -16,9 +17,11 @@ import uy.com.abitab.iddigitalsdk.CallbackHandler
 import uy.com.abitab.iddigitalsdk.domain.models.ChallengeType
 import uy.com.abitab.iddigitalsdk.presentation.validation_session.ui.screens.ValidationSession
 import uy.com.abitab.iddigitalsdk.utils.InvalidDocumentError
+import uy.com.abitab.iddigitalsdk.utils.UserCancelledError
 
 class ValidationSessionActivity : AppCompatActivity() {
     private var activityScope = CoroutineScope(SupervisorJob())
+    private var resultDelivered = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -31,6 +34,7 @@ class ValidationSessionActivity : AppCompatActivity() {
         }
 
         if (challengeType == null) {
+            resultDelivered = true
             CallbackHandler.onError(
                 InvalidDocumentError("challengeType is null")
             )
@@ -38,13 +42,30 @@ class ValidationSessionActivity : AppCompatActivity() {
             return
         }
 
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                handleUserCancelled()
+            }
+        })
+
         setContent {
             val context = LocalContext.current
-            ValidationSession(challengeType= challengeType, context = context, onClose = {
-                finish()
-            })
+            ValidationSession(
+                challengeType = challengeType,
+                context = context,
+                onResultDelivered = { resultDelivered = true },
+                onClose = { handleUserCancelled() }
+            )
         }
 
+    }
+
+    private fun handleUserCancelled() {
+        if (!resultDelivered) {
+            resultDelivered = true
+            CallbackHandler.onError(UserCancelledError("User cancelled validation session"))
+        }
+        finish()
     }
 
 

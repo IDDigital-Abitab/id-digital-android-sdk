@@ -3,6 +3,7 @@ package uy.com.abitab.iddigitalsdk.presentation.device_association.ui
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -14,9 +15,11 @@ import kotlinx.coroutines.cancel
 import uy.com.abitab.iddigitalsdk.CallbackHandler
 import uy.com.abitab.iddigitalsdk.presentation.device_association.ui.screens.DeviceAssociation
 import uy.com.abitab.iddigitalsdk.utils.UnknownError
+import uy.com.abitab.iddigitalsdk.utils.UserCancelledError
 
 class DeviceAssociationActivity : AppCompatActivity() {
     private var activityScope = CoroutineScope(SupervisorJob())
+    private var resultDelivered = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -25,6 +28,7 @@ class DeviceAssociationActivity : AppCompatActivity() {
         val transactionId = intent.getStringExtra(EXTRA_TRANSACTION_ID)
 
         if (transactionId == null) {
+            resultDelivered = true
             CallbackHandler.onError(
                 UnknownError("transactionId is null")
             )
@@ -32,13 +36,30 @@ class DeviceAssociationActivity : AppCompatActivity() {
             return
         }
 
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                handleUserCancelled()
+            }
+        })
+
         setContent {
             val context = LocalContext.current
-            DeviceAssociation(transactionId = transactionId, context = context, onClose = {
-                finish()
-            })
+            DeviceAssociation(
+                transactionId = transactionId,
+                context = context,
+                onResultDelivered = { resultDelivered = true },
+                onClose = { handleUserCancelled() }
+            )
         }
 
+    }
+
+    private fun handleUserCancelled() {
+        if (!resultDelivered) {
+            resultDelivered = true
+            CallbackHandler.onError(UserCancelledError("User cancelled device association"))
+        }
+        finish()
     }
 
 

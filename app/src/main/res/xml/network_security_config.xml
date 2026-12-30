@@ -8,5 +8,5 @@
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="true">134.209.212.71</domain>
     </domain-config>
-    <base-config cleartextTrafficPermitted="true" />
+    <base-config cleartextTrafficPermitted="false" />
 </network-security-config>

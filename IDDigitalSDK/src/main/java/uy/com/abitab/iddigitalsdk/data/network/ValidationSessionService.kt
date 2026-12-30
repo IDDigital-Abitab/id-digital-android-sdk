@@ -35,7 +35,7 @@ internal class ValidationSessionService(private val httpClient: OkHttpClient, pr
                 throw NoInternetConnection()
             }
 
-            val data = mapOf("transaction_id" to transactionId)
+            val data = mapOf("transactionId" to transactionId)
 
             val jsonObject = JSONObject(data)
             val requestBody = jsonObject.toString().toRequestBody(JSON)
@@ -46,28 +46,7 @@ internal class ValidationSessionService(private val httpClient: OkHttpClient, pr
                 httpClient.newCall(request).execute().use { response ->
                     val responseBody = response.body.string()
                     if (!response.isSuccessful) {
-                        val backendErrorJson = try {
-                            JSONObject(responseBody)
-                        } catch (e: Throwable) {
-                            null
-                        }
-                        throw when (backendErrorJson?.optString("code")) {
-                            "transaction-not-found" -> TransactionNotFoundError()
-
-                            else -> when (response.code) {
-                                in 500..599 -> ServiceUnavailableError(
-                                    response.code, responseBody
-                                )
-
-                                400, 404, 422 -> BadResponseError(
-                                    response.code, responseBody
-                                )
-
-                                else -> UnexpectedResponseError(
-                                    response.code, responseBody
-                                )
-                            }
-                        }
+                        throw mapHttpError(response.code, responseBody)
                     }
 
 
@@ -96,19 +75,7 @@ internal class ValidationSessionService(private val httpClient: OkHttpClient, pr
                 httpClient.newCall(request).execute().use { response ->
                     val responseBody = response.body.string()
                     if (!response.isSuccessful) {
-                        throw when (response.code) {
-                            in 500..599 -> ServiceUnavailableError(
-                                response.code, responseBody
-                            )
-
-                            400, 404 -> BadResponseError(
-                                response.code, responseBody
-                            )
-
-                            else -> UnexpectedResponseError(
-                                response.code, responseBody
-                            )
-                        }
+                        throw mapHttpError(response.code, responseBody)
                     }
 
                     val gson = Gson()
@@ -130,7 +97,7 @@ internal class ValidationSessionService(private val httpClient: OkHttpClient, pr
             }
 
             val data = mapOf(
-                "challenges_types" to arrayOf(
+                "challengesTypes" to arrayOf(
                     challengeType.toString().lowercase()
                 )
             )
@@ -143,33 +110,7 @@ internal class ValidationSessionService(private val httpClient: OkHttpClient, pr
                 httpClient.newCall(request).execute().use { response ->
                     val responseBody = response.body.string()
                     if (!response.isSuccessful) {
-                        val backendErrorCode = try {
-                            JSONObject(responseBody).getString("code")
-                        } catch (e: Throwable) {
-                            null
-                        }
-                        throw when (backendErrorCode) {
-                            // Local storage still has a cached association (isAssociated()
-                            // returned true), but the backend no longer recognizes its token
-                            // (e.g. deactivated/removed on ID Digital's side). Reusing
-                            // DeviceNotAssociatedError here (see IDDigitalClient.kt) lets callers
-                            // clear the stale local association and retry as a fresh
-                            // association instead of surfacing a generic unexpected error.
-                            "invalid-device-association-token" -> DeviceNotAssociatedError()
-                            else -> when (response.code) {
-                                in 500..599 -> ServiceUnavailableError(
-                                    response.code, responseBody
-                                )
-
-                                400, 404 -> BadResponseError(
-                                    response.code, responseBody
-                                )
-
-                                else -> UnexpectedResponseError(
-                                    response.code, responseBody
-                                )
-                            }
-                        }
+                        throw mapHttpError(response.code, responseBody)
                     }
 
                     val gson = Gson()
@@ -191,8 +132,8 @@ internal class ValidationSessionService(private val httpClient: OkHttpClient, pr
             }
 
             val data = mapOf(
-                "transaction_id" to transactionId,
-                "validation_session_id" to validationSessionId
+                "transactionId" to transactionId,
+                "validationSessionId" to validationSessionId
             )
             val jsonObject = JSONObject(data)
             val requestBody = jsonObject.toString().toRequestBody(JSON)
@@ -204,30 +145,7 @@ internal class ValidationSessionService(private val httpClient: OkHttpClient, pr
                 httpClient.newCall(request).execute().use { response ->
                     val responseBody = response.body.string()
                     if (!response.isSuccessful) {
-                        val backendErrorCode = try {
-                            JSONObject(responseBody).getString("code")
-                        } catch (e: Throwable) {
-                            null
-                        }
-                        throw when (backendErrorCode) {
-                            "transaction-not-found" -> TransactionNotFoundError()
-                            "validation-session-not-found" -> ValidationSessionNotFoundError()
-                            "session-has-uncompleted-challenges" -> SessionHasUncompletedChallengesError()
-                            "forbidden" -> ForbiddenError()
-                            else -> when (response.code) {
-                                in 500..599 -> ServiceUnavailableError(
-                                    response.code, responseBody
-                                )
-
-                                400, 404 -> BadResponseError(
-                                    response.code, responseBody
-                                )
-
-                                else -> UnexpectedResponseError(
-                                    response.code, responseBody
-                                )
-                            }
-                        }
+                        throw mapHttpError(response.code, responseBody)
                     }
 
                     // finishUrl puede venir null (backend no pudo generarlo, ver
@@ -282,19 +200,7 @@ internal class ValidationSessionService(private val httpClient: OkHttpClient, pr
                 httpClient.newCall(request).execute().use { response ->
                     val responseBody = response.body.string()
                     if (!response.isSuccessful) {
-                        throw when (response.code) {
-                            in 500..599 -> ServiceUnavailableError(
-                                response.code, responseBody
-                            )
-
-                            400, 401, 404 -> BadResponseError(
-                                response.code, responseBody
-                            )
-
-                            else -> UnexpectedResponseError(
-                                response.code, responseBody
-                            )
-                        }
+                        throw mapHttpError(response.code, responseBody)
                     }
 
                     val gson = Gson()
@@ -320,19 +226,7 @@ internal class ValidationSessionService(private val httpClient: OkHttpClient, pr
                 val responseBody = response.body.string()
 
                 if (!response.isSuccessful) {
-                    throw when (response.code) {
-                        in 500..599 -> ServiceUnavailableError(
-                            response.code, responseBody
-                        )
-
-                        400, 404, 422 -> BadResponseError(
-                            response.code, responseBody
-                        )
-
-                        else -> UnexpectedResponseError(
-                            response.code, responseBody
-                        )
-                    }
+                    throw mapHttpError(response.code, responseBody)
                 }
                 return@withContext
             }

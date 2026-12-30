@@ -526,7 +526,12 @@ internal fun LostPinAlertPreview() {
 @Composable
 internal fun LostPinAlert(onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val intent = remember { Intent(Intent.ACTION_VIEW, "https://play.google.com/store/apps/details?id=uy.com.abitab.iddigital.prod".toUri()) }
+    val storeIntent = remember {
+        Intent(
+            Intent.ACTION_VIEW,
+            "https://play.google.com/store/apps/details?id=uy.com.abitab.iddigital.prod".toUri()
+        )
+    }
 
     AbitabTheme {
         Dialog(onDismissRequest = { onDismiss() }) {
@@ -560,7 +565,9 @@ internal fun LostPinAlert(onDismiss: () -> Unit) {
 
                     Spacer(modifier = Modifier.height(32.dp))
                     FilledTonalButton(onClick = {
-                        context.startActivity(intent)
+                        val officialAppIntent = context.packageManager
+                            .getLaunchIntentForPackage("uy.com.abitab.iddigital.prod")
+                        context.startActivity(officialAppIntent ?: storeIntent)
                     }) {
                         Text(text = "Abrir app ID Digital")
                     }

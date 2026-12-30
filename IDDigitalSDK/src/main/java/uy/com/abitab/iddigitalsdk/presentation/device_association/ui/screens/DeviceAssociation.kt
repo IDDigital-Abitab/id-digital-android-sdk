@@ -21,15 +21,23 @@ import uy.com.abitab.iddigitalsdk.presentation.device_association.ui.viewmodels.
 import uy.com.abitab.iddigitalsdk.presentation.device_association.ui.viewmodels.DeviceAssociationViewModel
 import uy.com.abitab.iddigitalsdk.presentation.liveness.ui.screens.LivenessScreen
 import uy.com.abitab.iddigitalsdk.presentation.pin.ui.screens.PinScreen
+import uy.com.abitab.iddigitalsdk.utils.CameraPermissionError
 
 
 @Composable
-internal fun DeviceAssociation(transactionId: String, context: Context, onClose: () -> Unit) {
+internal fun DeviceAssociation(
+    transactionId: String,
+    context: Context,
+    onResultDelivered: () -> Unit = {},
+    onClose: () -> Unit
+) {
     val navController = rememberNavController()
     val coroutineScope = rememberCoroutineScope()
 
     val viewModel: DeviceAssociationViewModel = koinViewModel()
-    viewModel.setTransactionId(transactionId)
+    LaunchedEffect(transactionId) {
+        viewModel.setTransactionId(transactionId)
+    }
 
     val uiState by viewModel.uiState.collectAsState(initial = DeviceAssociationUiState.Initial)
     var isRetry by remember { mutableStateOf(false) }
@@ -60,12 +68,14 @@ internal fun DeviceAssociation(transactionId: String, context: Context, onClose:
 
             is DeviceAssociationUiState.Success -> {
                 val successState = uiState as DeviceAssociationUiState.Success
+                onResultDelivered()
                 CallbackHandler.onAssociationCompleted(successState.idToken, successState.validationSessionId)
                 (context as? Activity)?.finish()
             }
 
             is DeviceAssociationUiState.Error -> {
                 val error = (uiState as DeviceAssociationUiState.Error).error
+                onResultDelivered()
                 CallbackHandler.onError(error)
                 (context as? Activity)?.finish()
             }
@@ -80,14 +90,21 @@ internal fun DeviceAssociation(transactionId: String, context: Context, onClose:
 
     NavHost(navController = navController, startDestination = "instructions") {
         composable("instructions") {
-            DeviceAssociationInstructionsScreen(onStart = { viewModel.startDeviceAssociation() },
-                onClose = { (context as? Activity)?.finish() })
+            DeviceAssociationInstructionsScreen(
+                onStart = { viewModel.startDeviceAssociation() },
+                onClose = onClose
+            )
         }
 
         composable("liveness") {
             LivenessScreen(
                 onClose = onClose,
                 onBack = { navController.popBackStack() },
+                onPermissionDenied = {
+                    onResultDelivered()
+                    CallbackHandler.onError(CameraPermissionError("Permiso de cámara denegado"))
+                    (context as? Activity)?.finish()
+                },
                 onCompleted = {
                     isRetry = false
                     coroutineScope.launch {
