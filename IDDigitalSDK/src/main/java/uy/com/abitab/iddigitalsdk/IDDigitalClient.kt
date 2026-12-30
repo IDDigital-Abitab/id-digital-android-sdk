@@ -189,6 +189,7 @@ class IDDigitalClient private constructor() {
      * @param onCompleted se invoca con el `finishUrl` resultante, si existe, únicamente para
      * observabilidad de la aplicación.
      */
+    @Deprecated("Fuera de alcance MVP same-device; reservado para fase posterior cross-device.")
     suspend fun associateViaQrScan(
         context: Context,
         onError: (IDDigitalError) -> Unit,
@@ -219,6 +220,7 @@ class IDDigitalClient private constructor() {
      * @param onCompleted se invoca con el `finishUrl` resultante, si existe, únicamente para
      * observabilidad de la aplicación.
      */
+    @Deprecated("Fuera de alcance MVP same-device; reservado para fase posterior cross-device.")
     suspend fun validateViaQrScan(
         context: Context,
         type: ChallengeType,
@@ -330,6 +332,7 @@ class IDDigitalClient private constructor() {
      * @param onTransactionDetected se invoca con el `transactionId` pendiente más antiguo.
      * Debe resolverse con [createValidationSession] y [completeTransaction].
      */
+    @Deprecated("Fuera de alcance MVP same-device; reservado para fase posterior cross-device.")
     fun startActiveTransactionPolling(
         intervalMs: Long = ActiveTransactionPoller.DEFAULT_INTERVAL_MS,
         onTransactionDetected: (transactionId: String) -> Unit
@@ -338,6 +341,7 @@ class IDDigitalClient private constructor() {
     }
 
     /** Detiene el polling iniciado por [startActiveTransactionPolling], si está activo. */
+    @Deprecated("Fuera de alcance MVP same-device; reservado para fase posterior cross-device.")
     fun stopActiveTransactionPolling() {
         activeTransactionPoller.stop()
     }

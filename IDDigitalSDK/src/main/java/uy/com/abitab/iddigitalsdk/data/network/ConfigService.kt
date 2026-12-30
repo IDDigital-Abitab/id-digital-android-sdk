@@ -26,11 +26,7 @@ internal class ConfigService(private val httpClient: OkHttpClient):
             httpClient.newCall(request).execute().use { response ->
                 val responseBody = response.body.string()
                 if (!response.isSuccessful) {
-                    throw when (response.code) {
-                        in 500..599 -> ServiceUnavailableError(response.code, responseBody)
-                        400, 404 -> BadResponseError(response.code, responseBody)
-                        else -> UnexpectedResponseError(response.code, responseBody)
-                    }
+                    throw mapHttpError(response.code, responseBody)
                 }
 
                 val gson = Gson()

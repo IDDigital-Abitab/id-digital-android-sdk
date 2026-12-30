@@ -22,6 +22,7 @@ import uy.com.abitab.iddigitalsdk.domain.usecases.ValidatePinChallengeUseCase
 import uy.com.abitab.iddigitalsdk.utils.ChallengeValidationError
 import uy.com.abitab.iddigitalsdk.utils.IDDigitalError
 import uy.com.abitab.iddigitalsdk.utils.UnknownError
+import uy.com.abitab.iddigitalsdk.utils.isTerminalChallengeError
 import uy.com.abitab.iddigitalsdk.utils.toIDDigitalError
 
 internal class DeviceAssociationViewModel(
@@ -160,23 +161,38 @@ internal class DeviceAssociationViewModel(
                 }
                 launchNextChallenge()
             } catch (e: Throwable) {
-                currentChallengeValidationErrors++
-                launchNextChallenge()
+                val error = e.toIDDigitalError("Error validating liveness challenge")
+                if (error.isTerminalChallengeError()) {
+                    _uiState.emit(DeviceAssociationUiState.Error(error))
+                } else {
+                    currentChallengeValidationErrors++
+                    launchNextChallenge()
+                }
             }
         }
         if (currentChallengeName == ChallengeType.Pin) {
             try {
                 _uiState.emit(DeviceAssociationUiState.Loading)
                 val enteredPin = data as String
-                validatePinChallengeUseCase(currentChallenge.id, enteredPin)
-                if (options?.get("saveBiometricPin") == true) {
-                    pinDataStoreManager.savePinAndBiometricPreference(enteredPin, true)
+                val isValid = validatePinChallengeUseCase(currentChallenge.id, enteredPin)
+                if (isValid) {
+                    if (options?.get("saveBiometricPin") == true) {
+                        pinDataStoreManager.savePinAndBiometricPreference(enteredPin, true)
+                    }
+                    currentChallengeIndex++
+                    currentChallengeValidationErrors = 0
+                } else {
+                    currentChallengeValidationErrors++
                 }
-                currentChallengeIndex++
                 launchNextChallenge()
             } catch (e: Throwable) {
-                currentChallengeValidationErrors++
-                launchNextChallenge()
+                val error = e.toIDDigitalError("Error validating PIN challenge")
+                if (error.isTerminalChallengeError()) {
+                    _uiState.emit(DeviceAssociationUiState.Error(error))
+                } else {
+                    currentChallengeValidationErrors++
+                    launchNextChallenge()
+                }
             }
         }
     }

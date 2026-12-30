@@ -11,14 +11,8 @@
         <activity
             android:name=".presentation.device_association.ui.DeviceAssociationActivity"
             android:launchMode="singleInstance"
-            android:exported="true"
-            android:theme="@style/Theme.IDDigitalSDK.NoActionBar"
-            >
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-        </activity>
+            android:exported="false"
+            android:theme="@style/Theme.IDDigitalSDK.NoActionBar" />
         <activity android:name=".presentation.validation_session.ui.ValidationSessionActivity"
             android:exported="false"
             android:theme="@style/Theme.IDDigitalSDK.NoActionBar" />

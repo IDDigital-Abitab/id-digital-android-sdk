@@ -23,9 +23,15 @@ import uy.com.abitab.iddigitalsdk.presentation.liveness.ui.screens.LivenessScree
 import uy.com.abitab.iddigitalsdk.presentation.pin.ui.screens.PinScreen
 import uy.com.abitab.iddigitalsdk.presentation.validation_session.ui.viewmodels.ValidationSessionUiState
 import uy.com.abitab.iddigitalsdk.presentation.validation_session.ui.viewmodels.ValidationSessionViewModel
+import uy.com.abitab.iddigitalsdk.utils.CameraPermissionError
 
 @Composable
-internal fun ValidationSession(challengeType: ChallengeType, context: Context, onClose: () -> Unit) {
+internal fun ValidationSession(
+    challengeType: ChallengeType,
+    context: Context,
+    onResultDelivered: () -> Unit = {},
+    onClose: () -> Unit
+) {
     val navController = rememberNavController()
     val coroutineScope = rememberCoroutineScope()
 
@@ -72,12 +78,14 @@ internal fun ValidationSession(challengeType: ChallengeType, context: Context, o
 
             is ValidationSessionUiState.Success -> {
                 val validationSessionId = (uiState as ValidationSessionUiState.Success).validationSessionId
+                onResultDelivered()
                 CallbackHandler.onCompleted(validationSessionId)
                 (context as? Activity)?.finish()
             }
 
             is ValidationSessionUiState.Error -> {
                 val error = (uiState as ValidationSessionUiState.Error).error
+                onResultDelivered()
                 CallbackHandler.onError(error)
                 (context as? Activity)?.finish()
             }
@@ -97,6 +105,11 @@ internal fun ValidationSession(challengeType: ChallengeType, context: Context, o
         composable("liveness") {
             LivenessScreen(
                 onClose = onClose,
+                onPermissionDenied = {
+                    onResultDelivered()
+                    CallbackHandler.onError(CameraPermissionError("Permiso de cámara denegado"))
+                    (context as? Activity)?.finish()
+                },
                 onCompleted = {
                     isRetry = false
                     coroutineScope.launch {

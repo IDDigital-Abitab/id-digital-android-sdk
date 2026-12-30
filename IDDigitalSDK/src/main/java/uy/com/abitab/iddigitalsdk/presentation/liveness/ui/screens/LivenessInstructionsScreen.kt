@@ -3,11 +3,13 @@
 package uy.com.abitab.iddigitalsdk.presentation.liveness.ui.screens
 
 import android.Manifest
+import android.app.Activity
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.app.ActivityCompat
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -74,24 +76,49 @@ internal fun isCameraPermissionGranted(context: android.content.Context): Boolea
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun LivenessInstructionsScreen(onStart: () -> Unit, onBack: (() -> Unit)?, onClose: () -> Unit) {
+internal fun LivenessInstructionsScreen(
+    onStart: () -> Unit,
+    onBack: (() -> Unit)?,
+    onPermissionDenied: (() -> Unit)? = null,
+    onClose: () -> Unit
+) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     val context = LocalContext.current
     val cameraPermissionState = remember { mutableStateOf(isCameraPermissionGranted(context)) }
+    val permissionWasDenied = remember { mutableStateOf(false) }
+
+    val handleClose: () -> Unit = {
+        if (permissionWasDenied.value && !cameraPermissionState.value && onPermissionDenied != null) {
+            onPermissionDenied()
+        } else {
+            onClose()
+        }
+    }
 
     val requestPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
         onResult = { isGranted ->
             cameraPermissionState.value = isGranted
             if (isGranted) {
+                permissionWasDenied.value = false
                 onStart()
             } else {
+                permissionWasDenied.value = true
                 Toast.makeText(
                     context,
                     "Permiso de cámara denegado",
                     Toast.LENGTH_SHORT
                 ).show()
+                val activity = context as? Activity
+                val permanentlyDenied = activity != null &&
+                    !ActivityCompat.shouldShowRequestPermissionRationale(
+                        activity,
+                        Manifest.permission.CAMERA
+                    )
+                if (permanentlyDenied && onPermissionDenied != null) {
+                    onPermissionDenied()
+                }
             }
         }
     )
@@ -114,7 +141,7 @@ internal fun LivenessInstructionsScreen(onStart: () -> Unit, onBack: (() -> Unit
                         }
                     },
                     actions = {
-                        IconButton(onClick = onClose) {
+                        IconButton(onClick = handleClose) {
                             Icon(
                                 imageVector = Icons.Rounded.Close,
                                 contentDescription = "Cerrar",

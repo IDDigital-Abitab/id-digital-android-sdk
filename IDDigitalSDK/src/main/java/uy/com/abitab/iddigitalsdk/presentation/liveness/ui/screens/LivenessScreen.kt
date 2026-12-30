@@ -22,6 +22,7 @@ internal const val LivenessCompletedScreen = "LivenessCompletedScreen"
 internal fun LivenessScreen(
     onClose: () -> Unit,
     onBack: (() -> Unit)? = null,
+    onPermissionDenied: (() -> Unit)? = null,
     onCompleted: () -> Unit,
     executeChallenge: suspend () -> String?,
     isRetry: Boolean? = false
@@ -39,6 +40,7 @@ internal fun LivenessScreen(
                     navController.navigate(LivenessDetectorScreen)
                 },
                 onBack = onBack,
+                onPermissionDenied = onPermissionDenied,
                 onClose = onClose
             )
         }

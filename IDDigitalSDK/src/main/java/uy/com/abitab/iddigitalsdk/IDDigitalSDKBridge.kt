@@ -155,6 +155,8 @@ object IDDigitalClientJavaWrapper {
      * @param onError listener de error.
      * @param onCompleted listener del `finishUrl` opcional.
      */
+    @Deprecated("Fuera de alcance MVP same-device; reservado para fase posterior cross-device.")
+    @Suppress("DEPRECATION")
     @JvmStatic
     fun associateViaQrScan(
         context: Context,
@@ -179,6 +181,8 @@ object IDDigitalClientJavaWrapper {
      * @param onError listener de error.
      * @param onCompleted listener del `finishUrl` opcional.
      */
+    @Deprecated("Fuera de alcance MVP same-device; reservado para fase posterior cross-device.")
+    @Suppress("DEPRECATION")
     @JvmStatic
     fun validateViaQrScan(
         context: Context,
@@ -306,6 +310,8 @@ object IDDigitalClientJavaWrapper {
      * @param onError listener que recibe [NotInitializedError] si corresponde.
      * @param listener listener de la transacción detectada.
      */
+    @Deprecated("Fuera de alcance MVP same-device; reservado para fase posterior cross-device.")
+    @Suppress("DEPRECATION")
     @JvmStatic
     fun startActiveTransactionPolling(
         intervalMs: Long,
@@ -324,6 +330,8 @@ object IDDigitalClientJavaWrapper {
      * @param onError listener que recibe [NotInitializedError] si corresponde.
      * @param listener listener de la transacción detectada.
      */
+    @Deprecated("Fuera de alcance MVP same-device; reservado para fase posterior cross-device.")
+    @Suppress("DEPRECATION")
     @JvmStatic
     fun startActiveTransactionPolling(
         onError: OnErrorListener?,
@@ -337,6 +345,8 @@ object IDDigitalClientJavaWrapper {
      *
      * @param onError listener que recibe [NotInitializedError] si corresponde.
      */
+    @Deprecated("Fuera de alcance MVP same-device; reservado para fase posterior cross-device.")
+    @Suppress("DEPRECATION")
     @JvmStatic
     @JvmOverloads
     fun stopActiveTransactionPolling(onError: OnErrorListener? = null) {

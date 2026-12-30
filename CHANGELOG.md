@@ -2,7 +2,7 @@
 
 Todos los cambios notables de este SDK se documentan en este archivo.
 
-## Próxima versión
+## 2.0.0 (próximo release)
 
 ### Breaking change: superficie pública previa a producción
 
@@ -17,6 +17,25 @@ Todos los cambios notables de este SDK se documentan en este archivo.
 - Las clases de implementación pasan a ser internas. La API soportada queda limitada a
   `IDDigitalSDK`, `IDDigitalSDKJavaWrapper`, sus modelos contractuales y la jerarquía de
   errores.
+
+### Correcciones MVP Same-Device y Endurecimiento
+
+- **PIN (P0):** corrección de comparación de código `invalid-pin` en `PinService` (de `===`
+  a `==`) y validación del valor `Boolean` devuelto por `validatePinChallengeUseCase` en
+  `DeviceAssociationViewModel` y `ValidationSessionViewModel`.
+- **Cancelación (E5):** emisión garantizada de `UserCancelledError` al cerrar o retroceder
+  desde las actividades del SDK.
+- **Red y mapeo de errores:** corrección de timeouts OkHttp de 30.000s a 30s; mapeo
+  centralizado en `BaseService.mapHttpError()` para códigos contractuales (`invalid-sdk-api-key`,
+  `liveness-failed`, `invalid-challenge`, `challenge-not-found`, `forbidden`, `too-many-attempts`,
+  entre otros) y alineación `camelCase` de payloads.
+- **Paridad UX y seguridad:** emisión de `CameraPermissionError` (E6), limpieza de PIN/biometría
+  en E8 (`DeviceNotAssociatedError`), apertura de la app ID Digital antes de Play Store en E12,
+  `DeviceAssociationActivity` marcada `exported="false"` y tráfico cleartext deshabilitado en
+  el sample.
+- **Deprecaciones no breaking:** `associateViaQrScan`, `validateViaQrScan`,
+  `startActiveTransactionPolling` y `stopActiveTransactionPolling` marcadas `@Deprecated` por
+  quedar fuera del alcance MVP same-device.
 
 ## 3.1.0 (próximo tag)
 

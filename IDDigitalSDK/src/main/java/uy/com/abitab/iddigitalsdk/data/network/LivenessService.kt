@@ -40,22 +40,7 @@ internal class LivenessService(private val httpClient: OkHttpClient, private val
                 httpClient.newCall(request).execute().use { response ->
                     val responseBody = response.body.string()
                     if (!response.isSuccessful) {
-                        throw when (response.code) {
-                            in 500..599 -> ServiceUnavailableError(
-                                response.code,
-                                responseBody
-                            )
-
-                            400, 404 -> BadResponseError(
-                                response.code,
-                                responseBody
-                            )
-
-                            else -> UnexpectedResponseError(
-                                response.code,
-                                responseBody
-                            )
-                        }
+                        throw mapHttpError(response.code, responseBody)
                     }
                     val json = JSONObject(responseBody)
                     val dataObject = json.getJSONObject("data")
@@ -81,22 +66,7 @@ internal class LivenessService(private val httpClient: OkHttpClient, private val
                 httpClient.newCall(request).execute().use { response ->
                     val responseBody = response.body.string()
                     if (!response.isSuccessful) {
-                        throw when (response.code) {
-                            in 500..599 -> ServiceUnavailableError(
-                                response.code,
-                                responseBody
-                            )
-
-                            400, 404 -> BadResponseError(
-                                response.code,
-                                responseBody
-                            )
-
-                            else -> UnexpectedResponseError(
-                                response.code,
-                                responseBody
-                            )
-                        }
+                        throw mapHttpError(response.code, responseBody)
                     }
 
                     val json = JSONObject(responseBody)
@@ -123,26 +93,15 @@ internal class LivenessService(private val httpClient: OkHttpClient, private val
                 httpClient.newCall(request).execute().use { response ->
                     if (!response.isSuccessful) {
                         val responseBody = response.body.string()
+                        val backendErrorCode = extractBackendErrorCode(responseBody)
 
-                        if (response.code == 422)
+                        if (backendErrorCode == "liveness-failed" ||
+                            (response.code == 422 && backendErrorCode.isNullOrBlank())
+                        ) {
                             return@withContext false
-
-                        throw when (response.code) {
-                            in 500..599 -> ServiceUnavailableError(
-                                response.code,
-                                responseBody
-                            )
-
-                            400, 404 -> BadResponseError(
-                                response.code,
-                                responseBody
-                            )
-
-                            else -> UnexpectedResponseError(
-                                response.code,
-                                responseBody
-                            )
                         }
+
+                        throw mapHttpError(response.code, responseBody)
                     }
 
                     return@withContext true

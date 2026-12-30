@@ -24,6 +24,7 @@ import uy.com.abitab.iddigitalsdk.utils.ChallengeValidationError
 import uy.com.abitab.iddigitalsdk.utils.DeviceNotAssociatedError
 import uy.com.abitab.iddigitalsdk.utils.IDDigitalError
 import uy.com.abitab.iddigitalsdk.utils.UnknownError
+import uy.com.abitab.iddigitalsdk.utils.isTerminalChallengeError
 import uy.com.abitab.iddigitalsdk.utils.toIDDigitalError
 import java.time.Instant
 
@@ -83,9 +84,10 @@ internal class ValidationSessionViewModel(
                 if (error is DeviceNotAssociatedError) {
                     // Local storage said isAssociated() == true, but the backend rejected
                     // the token (see ValidationSessionService.createValidationSession).
-                    // Clear it so a subsequent attempt goes through associate() again
-                    // instead of repeating this same failure forever.
+                    // Clear both association and local biometric PIN so a subsequent attempt
+                    // goes through associate() cleanly without stale local state.
                     getApplication<Application>().removeDeviceAssociation()
+                    pinDataStoreManager.clearPinAndBiometricPreference()
                 }
                 _uiState.emit(ValidationSessionUiState.Error(error))
             }
@@ -174,8 +176,13 @@ internal class ValidationSessionViewModel(
                 }
                 launchNextChallenge()
             } catch (e: Throwable) {
-                currentChallengeValidationErrors++
-                launchNextChallenge()
+                val error = e.toIDDigitalError("Error validating liveness challenge")
+                if (error.isTerminalChallengeError()) {
+                    _uiState.emit(ValidationSessionUiState.Error(error))
+                } else {
+                    currentChallengeValidationErrors++
+                    launchNextChallenge()
+                }
             }
         }
         if (currentChallengeName == ChallengeType.Pin) {
@@ -184,20 +191,30 @@ internal class ValidationSessionViewModel(
                 val enteredPin = data["pin"] as? String
                 val usedBiometric = data["usedBiometric"] as? Boolean ?: false
                 val savePinToBiometrics = data["savePinToBiometrics"] as? Boolean ?: false
-                validatePinChallengeUseCase(currentChallenge.id, enteredPin ?: "")
+                val isValid = validatePinChallengeUseCase(currentChallenge.id, enteredPin ?: "")
 
-                if (savePinToBiometrics && enteredPin != null) {
-                    pinDataStoreManager.savePinAndBiometricPreference(enteredPin, true)
-                }
+                if (isValid) {
+                    if (savePinToBiometrics && enteredPin != null) {
+                        pinDataStoreManager.savePinAndBiometricPreference(enteredPin, true)
+                    }
 
-                if (usedBiometric || savePinToBiometrics) {
-                    pinDataStoreManager.saveLastBiometricPinUsage(Instant.now().toString())
+                    if (usedBiometric || savePinToBiometrics) {
+                        pinDataStoreManager.saveLastBiometricPinUsage(Instant.now().toString())
+                    }
+                    currentChallengeIndex++
+                    currentChallengeValidationErrors = 0
+                } else {
+                    currentChallengeValidationErrors++
                 }
-                currentChallengeIndex++
                 launchNextChallenge()
             } catch (e: Throwable) {
-                currentChallengeValidationErrors++
-                launchNextChallenge()
+                val error = e.toIDDigitalError("Error validating PIN challenge")
+                if (error.isTerminalChallengeError()) {
+                    _uiState.emit(ValidationSessionUiState.Error(error))
+                } else {
+                    currentChallengeValidationErrors++
+                    launchNextChallenge()
+                }
             }
         }
     }

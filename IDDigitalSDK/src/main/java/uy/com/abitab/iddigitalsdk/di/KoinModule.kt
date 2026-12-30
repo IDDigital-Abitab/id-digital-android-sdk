@@ -67,9 +67,9 @@ internal fun sdkModule() = module {
 
                 chain.proceed(request.build())
             }
-            .connectTimeout(30000, TimeUnit.SECONDS)
-            .readTimeout(30000, TimeUnit.SECONDS)
-            .writeTimeout(30000, TimeUnit.SECONDS)
+            .connectTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
             .build()
     }
 
